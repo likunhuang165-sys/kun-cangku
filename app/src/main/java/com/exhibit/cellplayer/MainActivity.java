@@ -1,12 +1,15 @@
 package com.exhibit.cellplayer;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -37,6 +40,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        webView.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<android.net.Uri[]> callback, FileChooserParams params) {
@@ -61,6 +65,19 @@ public class MainActivity extends Activity {
 
     private void immersive() {
         getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512);
+    }
+    private class AudioBridge {
+        @JavascriptInterface public int getVolume() {
+            AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            return max == 0 ? 0 : Math.round(100f * audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max);
+        }
+        @JavascriptInterface public void setVolume(int percent) {
+            AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int safe = Math.max(0, Math.min(100, percent));
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * safe / 100f), 0);
+        }
     }
     private void closeFullscreen() {
         if (customView == null) return;
