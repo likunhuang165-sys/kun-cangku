@@ -1,0 +1,21 @@
+/* Distinct subject imagery. Keep the supplied storage image and logo unchanged on disk. */
+.group-card.stem:after{background-image:url('assets/stem.webp');background-position:68% 48%;filter:none}
+.group-card.immune:after{background-image:url('assets/immune.webp');background-position:72% 51%;filter:none}
+.group-card.vesicle:after{background-image:url('assets/vesicle.webp');background-position:65% 55%;filter:none}
+.group-card.gene:after{background-image:url('assets/gene.webp');background-position:69% 50%;filter:none}
+.group-card.storage:after{background-image:url('assets/storage.webp');background-position:55% 55%;filter:none}
+.brand-glass{background:rgba(14,46,52,.32);border:1px solid rgba(245,255,249,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(18px)}
+.brand-glass img{filter:invert(1) brightness(2);mix-blend-mode:screen}
+.page-hero.stem .page-hero-image{background-image:url('assets/stem.webp')}
+.page-hero.immune .page-hero-image{background-image:url('assets/immune.webp')}
+.page-hero.vesicle .page-hero-image{background-image:url('assets/vesicle.webp')}
+.page-hero.gene .page-hero-image{background-image:url('assets/gene.webp')}
+.page-hero.storage .page-hero-image{background-image:url('assets/storage.webp');background-position:center 58%}
+.video-grid.stem .video-art{background-image:linear-gradient(0deg,rgba(5,25,32,.48),rgba(5,25,32,.02)),url('assets/stem.webp')}
+.video-grid.immune .video-art{background-image:linear-gradient(0deg,rgba(5,25,32,.48),rgba(5,25,32,.02)),url('assets/immune.webp')}
+.video-grid.vesicle .video-art{background-image:linear-gradient(0deg,rgba(5,25,32,.48),rgba(5,25,32,.02)),url('assets/vesicle.webp')}
+.video-grid.gene .video-art{background-image:linear-gradient(0deg,rgba(5,25,32,.48),rgba(5,25,32,.02)),url('assets/gene.webp')}
+.video-grid.storage .video-art{background-image:linear-gradient(0deg,rgba(5,25,32,.48),rgba(5,25,32,.02)),url('assets/storage.webp')}
+.listing-head{isolation:isolate;overflow:hidden}.listing-head:before{content:'';position:absolute;z-index:-2;inset:0 0 0 42%;background-size:cover;background-position:center;opacity:.35;mask-image:linear-gradient(90deg,transparent,#000 45%)}.listing-head.stem:before{background-image:url('assets/stem.webp')}.listing-head.immune:before{background-image:url('assets/immune.webp')}.listing-head.vesicle:before{background-image:url('assets/vesicle.webp')}.listing-head.gene:before{background-image:url('assets/gene.webp')}.listing-head.storage:before{background-image:url('assets/storage.webp')}
+.player-wrap:not(:has(video)){background-size:cover;background-position:center;position:relative;isolation:isolate}.player-wrap:not(:has(video)):before{content:'';position:absolute;inset:0;background:rgba(2,14,19,.73);z-index:-1}.player-wrap.stem:not(:has(video)){background-image:url('assets/stem.webp')}.player-wrap.immune:not(:has(video)){background-image:url('assets/immune.webp')}.player-wrap.vesicle:not(:has(video)){background-image:url('assets/vesicle.webp')}.player-wrap.gene:not(:has(video)){background-image:url('assets/gene.webp')}.player-wrap.storage:not(:has(video)){background-image:url('assets/storage.webp')}
+
