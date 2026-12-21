@@ -29,3 +29,21 @@ body.screen-open{overflow:hidden}
 .volume-slider{width:180px;accent-color:#b8dfca;touch-action:none}
 @media(max-width:700px){.screen-exit{top:12px;left:12px;font-size:13px}.screen-prev,.screen-next{width:42px;height:72px;font-size:42px}.screen-prev{left:8px}.screen-next{right:8px}.screen-bottom{bottom:10px;gap:8px}.volume-slider{width:90px}}
 
+
+/* Fullscreen uses the existing video node: remove containing blocks only
+   while fullscreen, never move or duplicate the player. */
+body.screen-open .playlist{position:static;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.screen-open .is-fullscreen{height:100vh;height:100dvh;width:100vw}
+body.screen-open .is-fullscreen .screen-controls{pointer-events:auto}
+.player-wrap{position:relative}
+
+/* Fullscreen progress + controls disappear after inactivity, return on interaction. */
+.is-fullscreen .screen-controls{opacity:1;transition:opacity .20s ease}
+.is-fullscreen.controls-hidden{cursor:none}
+body.screen-open .is-fullscreen.controls-hidden .screen-controls{opacity:0;pointer-events:none}
+body.screen-open .is-fullscreen.controls-hidden .screen-controls *{pointer-events:none!important}
+.screen-seek{position:absolute;left:50%;bottom:99px;transform:translateX(-50%);width:min(82vw,980px);display:flex;align-items:center;gap:13px;padding:10px 16px;box-sizing:border-box;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(4,24,30,.82);color:#fff;font-size:15px;font-variant-numeric:tabular-nums;pointer-events:auto}
+.seek-slider{flex:1;min-width:0;width:100%;margin:0;accent-color:#b8dfca;touch-action:none;cursor:pointer}
+.screen-seek span{min-width:3.5em;text-align:center;white-space:nowrap}
+@media(max-width:700px){.screen-seek{bottom:72px;width:92vw;padding:7px 8px;gap:4px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.is-fullscreen .screen-controls{transition:none}}

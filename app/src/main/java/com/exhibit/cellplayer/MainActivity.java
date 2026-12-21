@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView webView;
     private View customView;
+    private boolean backPending;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<android.net.Uri[]> fileCallback;
 
@@ -97,7 +98,13 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (customView != null) { closeFullscreen(); return; }
-        if (webView.canGoBack()) webView.goBack(); else webView.loadUrl("file:///android_asset/index.html");
+        if (backPending) return;
+        backPending = true;
+        webView.evaluateJavascript("(window.ExhibitPlayer ? window.ExhibitPlayer.exitFullscreen() : false)", consumed -> {
+            backPending = false;
+            if ("true".equals(consumed) || isFinishing() || isDestroyed()) return;
+            if (webView.canGoBack()) webView.goBack(); else webView.loadUrl("file:///android_asset/index.html");
+        });
     }
     @Override protected void onPause() { super.onPause(); webView.onPause(); }
     @Override protected void onResume() { super.onResume(); immersive(); webView.onResume(); }
