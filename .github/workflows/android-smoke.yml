@@ -1,0 +1,57 @@
+name: Android WebView 2.3 smoke
+on:
+  push:
+    branches: [html-player-2.3-android-smoke]
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install SDK and Android 11 emulator
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-30;google_apis;x86_64'
+          echo no | avdmanager create avd -f -n exhibit -k 'system-images;android-30;google_apis;x86_64' --device 'pixel_2'
+      - name: Compile app and native instrumentation
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Boot Android emulator and test persisted media and fullscreen
+        timeout-minutes: 7
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod a+rw /dev/kvm; fi
+          emulator -avd exhibit -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim -camera-front none -camera-back none > emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          for i in {1..90}; do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+          adb shell wm size 1280x720
+          adb shell wm density 160
+          adb shell input keyevent 82
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w -e phase import com.exhibit.cellplayer.test/com.exhibit.cellplayer.SmokeRunner | tee import.log
+          grep 'SMOKE_PASS import' import.log
+          adb shell am force-stop com.exhibit.cellplayer
+          adb shell am instrument -w -e phase verify com.exhibit.cellplayer.test/com.exhibit.cellplayer.SmokeRunner | tee verify.log
+          grep 'SMOKE_PASS verify' verify.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke-logs
+          path: |
+            emulator.log
+            import.log
+            verify.log
+          if-no-files-found: ignore
