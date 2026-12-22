@@ -4,7 +4,7 @@ android {
     namespace 'com.exhibit.cellplayer'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.exhibit.cellplayer'
+        applicationId 'com.exhibit.cellplayer.exhibit'
         minSdk 23
         targetSdk 35
         versionCode 5
