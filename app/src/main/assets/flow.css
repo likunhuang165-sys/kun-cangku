@@ -47,3 +47,30 @@ body.screen-open .is-fullscreen.controls-hidden .screen-controls *{pointer-event
 .screen-seek span{min-width:3.5em;text-align:center;white-space:nowrap}
 @media(max-width:700px){.screen-seek{bottom:72px;width:92vw;padding:7px 8px;gap:4px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.is-fullscreen .screen-controls{transition:none}}
+
+/* 2.3: real viewport overlay, not a fixed descendant of a sticky/blurred card.
+   Keep the original stage exactly once, outside the home/category layout.
+   Explicit edges and percentages work on older Android WebView builds. */
+body.screen-open #app { visibility:hidden; pointer-events:none; }
+body.screen-open > .is-fullscreen {
+  position:fixed !important; top:0 !important; left:0 !important;
+  right:0 !important; bottom:0 !important; width:100% !important; height:100% !important;
+  max-width:none !important; max-height:none !important; min-width:0 !important; min-height:0 !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+  box-shadow:none !important; background:#000 !important; overflow:hidden !important;
+  transform:none !important; filter:none !important; backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important; display:block !important; z-index:2147483647;
+  visibility:visible; box-sizing:border-box; aspect-ratio:auto;
+}
+body.screen-open > .is-fullscreen video {
+  position:absolute; top:0; left:0; display:block; width:100%; height:100%;
+  max-width:none; max-height:none; margin:0; border:0; border-radius:0; object-fit:contain;
+}
+body.screen-open > .is-fullscreen .screen-controls {
+  position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%;
+  box-sizing:border-box;
+}
+body.screen-open > .is-fullscreen .screen-seek {width:82%;max-width:980px;}
+body.screen-open > .is-fullscreen .screen-bottom {max-width:calc(100% - 24px);}
+@media(max-width:700px){body.screen-open > .is-fullscreen .screen-seek{width:92%}}
+#import-status{position:fixed;z-index:10000;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 22px;border:1px solid rgba(223,248,236,.35);border-radius:10px;background:#102b30;color:#edf4ee;box-shadow:0 6px 20px #0006;font-size:15px;pointer-events:none;text-align:center;max-width:90%}

@@ -2,6 +2,12 @@ package com.exhibit.cellplayer;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
+import android.net.Uri;
+import android.widget.Toast;
+import org.json.JSONObject;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
@@ -18,6 +24,11 @@ import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 101;
+    private static final int PICK_LIBRARY = 102;
+    private static final String HOME_URL = "file:///android_asset/index.html";
+    private VideoStore videoStore;
+    private String pickingScope;
+    private boolean importing;
     private FrameLayout root;
     private WebView webView;
     private View customView;
@@ -27,6 +38,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        videoStore = new VideoStore(this);
+        pickingScope = state == null ? null : state.getString("pickingScope");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
         root = new FrameLayout(this);
@@ -42,7 +55,13 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         webView.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
-        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new VideoBridge(), "AndroidVideos");
+        // Only the bundled local interface may navigate in this WebView.
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !(HOME_URL.equals(url) || url.startsWith(HOME_URL + "#"));
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<android.net.Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -61,7 +80,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onHideCustomView() { closeFullscreen(); }
         });
-        webView.loadUrl("file:///android_asset/index.html");
+        webView.loadUrl(HOME_URL);
     }
 
     private void immersive() {
@@ -80,6 +99,74 @@ public class MainActivity extends Activity {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * safe / 100f), 0);
         }
     }
+    private class VideoBridge {
+        @JavascriptInterface public String getLibrary() { return videoStore.snapshot(); }
+        @JavascriptInterface public void pick(String scope) {
+            if (!VideoStore.validScope(scope)) return;
+            runOnUiThread(() -> openVideoPicker(scope));
+        }
+    }
+
+    private void openVideoPicker(String scope) {
+        if (pickingScope != null || importing || isFinishing()) {
+            Toast.makeText(this, "正在导入视频，请稍候", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("video/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        pickingScope = scope;
+        try { startActivityForResult(intent, PICK_LIBRARY); }
+        catch (Exception error) {
+            // Some exhibit/kiosk Android builds ship a legacy file picker only.
+            intent.setAction(Intent.ACTION_GET_CONTENT);
+            try { startActivityForResult(intent, PICK_LIBRARY); }
+            catch (Exception fallbackError) {
+                pickingScope = null;
+                Toast.makeText(this, "无法打开视频选择器", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void importSelected(String scope, Intent data) {
+        Set<Uri> selected = new LinkedHashSet<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) {
+            Uri uri = clip.getItemAt(i).getUri();
+            if (uri != null) selected.add(uri);
+        }
+        if (data.getData() != null) selected.add(data.getData());
+        if (selected.isEmpty()) return;
+        importing = true;
+        webView.evaluateJavascript("window.ExhibitPlayer && window.ExhibitPlayer.setImportBusy(true)", null);
+        Toast.makeText(this, "正在保存视频，请勿关闭应用", Toast.LENGTH_LONG).show();
+        new Thread(() -> {
+            int saved = 0, failed = 0;
+            for (Uri uri : selected) {
+                try { videoStore.importVideo(scope, uri); saved++; }
+                catch (Exception error) { failed++; }
+            }
+            final int count = saved, errors = failed;
+            runOnUiThread(() -> {
+                importing = false;
+                if (isFinishing() || isDestroyed()) return;
+                webView.evaluateJavascript("window.ExhibitPlayer && window.ExhibitPlayer.setImportBusy(false)", null);
+                String message = "已保存 " + count + " 个视频" +
+                    (errors > 0 ? "，" + errors + " 个未成功（请检查格式和剩余空间）" : "，下次打开自动恢复");
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                if (count > 0) webView.evaluateJavascript(
+                    "window.ExhibitPlayer && window.ExhibitPlayer.onNativeImport(" + JSONObject.quote(scope) + ")", null);
+            });
+        }, "exhibit-video-import").start();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("pickingScope", pickingScope);
+    }
+
     private void closeFullscreen() {
         if (customView == null) return;
         root.removeView(customView);
@@ -91,6 +178,12 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == PICK_LIBRARY) {
+            String scope = pickingScope;
+            pickingScope = null;
+            if (result == RESULT_OK && data != null && VideoStore.validScope(scope)) importSelected(scope, data);
+            return;
+        }
         if (request == PICK_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCallback = null;
@@ -103,7 +196,7 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript("(window.ExhibitPlayer ? window.ExhibitPlayer.exitFullscreen() : false)", consumed -> {
             backPending = false;
             if ("true".equals(consumed) || isFinishing() || isDestroyed()) return;
-            if (webView.canGoBack()) webView.goBack(); else webView.loadUrl("file:///android_asset/index.html");
+            if (webView.canGoBack()) webView.goBack(); else webView.loadUrl(HOME_URL);
         });
     }
     @Override protected void onPause() { super.onPause(); webView.onPause(); }

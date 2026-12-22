@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, html-player-2.2-test]
+    branches: [main, html-player-2.3-test]
 
 jobs:
   apk:
